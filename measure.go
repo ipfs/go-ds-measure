@@ -4,6 +4,7 @@ package measure
 
 import (
 	"context"
+	"errors"
 	"io"
 	"time"
 
@@ -197,10 +198,10 @@ func (m *measure) Get(ctx context.Context, key datastore.Key) (value []byte, err
 	defer recordLatency(m.getLatency, time.Now())
 	m.getNum.Inc()
 	value, err = m.backend.Get(ctx, key)
-	switch err {
-	case nil:
+	switch {
+	case err == nil:
 		m.getSize.Observe(float64(len(value)))
-	case datastore.ErrNotFound:
+	case errors.Is(err, datastore.ErrNotFound):
 		// Not really an error.
 	default:
 		m.getErr.Inc()
@@ -222,8 +223,8 @@ func (m *measure) GetSize(ctx context.Context, key datastore.Key) (size int, err
 	defer recordLatency(m.getsizeLatency, time.Now())
 	m.getsizeNum.Inc()
 	size, err = m.backend.GetSize(ctx, key)
-	switch err {
-	case nil, datastore.ErrNotFound:
+	switch {
+	case err == nil, errors.Is(err, datastore.ErrNotFound):
 		// Not really an error.
 	default:
 		m.getsizeErr.Inc()
